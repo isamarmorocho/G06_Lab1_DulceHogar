@@ -54,16 +54,33 @@ Mongoose crea el índice al arrancar la API (`autoIndex`). Para comprobarlo: `db
 Script listo en [`explain.mongodb.js`](explain.mongodb.js) (playground de VS Code o `mongosh`). Inserta 50 recetas de prueba, ejecuta el `explain` y las borra.
 
 ```
-db.recetas.find({ postreId: 1 }).sort({ createdAt: -1 }).explain("executionStats")
+db.recetas.find({ postreId: 9001 }).sort({ createdAt: -1 }).explain("executionStats")
 ```
 
-> ⚠️ **Pendiente del grupo:** pegar aquí la salida real (o la captura de Compass → Explain Plan en `evidencias/explain_hito4.png`). No se inventa: hay que correrlo con la API levantada al menos una vez, para que exista el índice.
+Salida obtenida en la consola de MongoDB Compass (`mongosh`), con 50 recetas de prueba repartidas en 5 postres (10 por postre):
 
 ```
-(pegar aquí queryPlanner.winningPlan y executionStats)
+winningPlan:
+{
+  stage: 'FETCH',
+  nss: 'dulce_hogar.recetas',
+  inputStage: {
+    stage: 'IXSCAN',
+    keyPattern: { postreId: 1, createdAt: -1 },
+    indexName: 'postreId_1_createdAt_-1',
+    isMultiKey: false,
+    isUnique: false,
+    direction: 'forward',
+    indexBounds: { postreId: [Array], createdAt: [Array] }
+  }
+}
+
+executionStats: { totalKeysExamined: 10, totalDocsExamined: 10, nReturned: 10 }
 ```
+
+Evidencia: `evidencias/indice_hito4.png` (pestaña Indexes de Compass) y `evidencias/explain_hito4.png` (salida del explain).
 
 - Etapa ganadora: `FETCH` → `IXSCAN` (índice `postreId_1_createdAt_-1`), sin `SORT` en memoria
-- `totalKeysExamined`: ____  ·  `totalDocsExamined`: ____  ·  `nReturned`: ____
+- `totalKeysExamined`: 10  ·  `totalDocsExamined`: 10  ·  `nReturned`: 10
 
-Lo que hay que ver: `totalDocsExamined` igual a `nReturned`, porque solo se leen las recetas del postre y no toda la colección. Si sale `COLLSCAN`, el índice no existe todavía.
+De 50 recetas se examinaron solo las 10 del postre consultado: el índice evita recorrer toda la colección (`COLLSCAN`). Y como `createdAt` está en el índice, los resultados ya salen ordenados, sin una etapa `SORT`.
