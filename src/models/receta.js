@@ -32,6 +32,14 @@ const recetaSchema = new mongoose.Schema(
       // Validación propia 1: debe ser entero
       validate: { validator: (v) => Number.isInteger(v), message: (p) => `${p.value} no es un número entero` },
     },
+    // Unidad 2 · Parte 2 (hito 6): autor de la receta = users.id de PostgreSQL.
+    // Lo pone el SERVICIO con req.user.id (nunca viene del body).
+    // Obligatorio solo en documentos nuevos: las recetas del hito 3 se crearon sin autor y deben poder editarse.
+    autorId: {
+      type: Number,
+      required: [function () { return this.isNew; }, "El autor es obligatorio"],
+      validate: { validator: (v) => v == null || Number.isInteger(v), message: (p) => `${p.value} no es un número entero` },
+    },
     codigo: {
       type: String,
       required: [true, "El código es obligatorio"],
@@ -91,5 +99,11 @@ recetaSchema.virtual("duracion").get(function () {
 recetaSchema.pre("validate", function () {
   if (this.alergenos) this.alergenos = [...new Set(this.alergenos.map((a) => a.trim().toLowerCase()).filter(Boolean))];
 });
+
+// ÍNDICE COMPUESTO (hito 4) para la consulta más frecuente del workload (hito 2):
+// «recetas de un postre, las más recientes primero» → find({ postreId }).sort({ createdAt: -1 })
+// La usan GET /api/recetas?postreId=…, GET /api/postres/:id/recetas y el borrado en cascada (deleteMany por postreId).
+// Primero el campo de igualdad (postreId) y después el de orden (createdAt).
+recetaSchema.index({ postreId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Receta", recetaSchema);

@@ -1,13 +1,52 @@
 const recetaService = require("../services/receta.service");
 
-// POST /api/recetas → 201 con el documento (y el virtual) · 400 con un mensaje por campo
-const create = async (req, res, next) => {
+// CONTROLADOR de recetas: solo HTTP. Lee req.query, req.params, req.body y req.user,
+// llama al servicio y responde con el código. No conoce Mongoose ni Prisma; los errores van a errorHandler.
+
+// GET /api/recetas?postreId=&dificultad=&tiempoDesde=&tiempoHasta=&nombre=&sort=&page=&limit= → 200 · 400
+const list = async (req, res, next) => {
   try {
-    const receta = await recetaService.create(req.body);
-    res.status(201).json(receta);
+    res.json(await recetaService.list(req.query));
   } catch (err) {
-    next(err); // errorHandler traduce ValidationError → 400
+    next(err);
   }
 };
 
-module.exports = { create };
+// GET /api/recetas/:id → 200 · 400 · 404
+const getById = async (req, res, next) => {
+  try {
+    res.json(await recetaService.getById(req.params.id));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/recetas (token) → 201 · 400 · 401 · 409
+const create = async (req, res, next) => {
+  try {
+    res.status(201).json(await recetaService.create(req.user, req.body));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/recetas/:id (token) → 200 · 400 · 403 · 404
+const update = async (req, res, next) => {
+  try {
+    res.json(await recetaService.update(req.user, req.params.id, req.body));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// DELETE /api/recetas/:id (token) → 204 · 400 · 403 · 404
+const remove = async (req, res, next) => {
+  try {
+    await recetaService.remove(req.user, req.params.id);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, getById, create, update, remove };
