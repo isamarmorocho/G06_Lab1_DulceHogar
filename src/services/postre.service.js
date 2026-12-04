@@ -1,9 +1,9 @@
-const prisma = require("../db/prisma");
 const HttpError = require("../utils/httpError");
+const postreRepository = require("../repositories/postre.repository");
 
 // SERVICIO (Lab 2): misma interfaz que en el Lab 1, pero ahora persiste con Prisma.
-// El modelo ya no es un archivo .js: es el model Postre de prisma/schema.prisma.
-// El controlador y las rutas no cambian (salvo la nueva ruta /lote).
+// Unidad 2 · hito 5: ya no llama a prisma directamente; usa postreRepository (solo el repositorio habla con la base).
+// El controlador y las rutas no cambian.
 
 const FIELDS = ["nombre", "precio", "stock", "categoria"];
 
@@ -31,10 +31,10 @@ const validate = (data, { partial = false } = {}) => {
 const pick = (data) =>
   Object.fromEntries(FIELDS.filter((k) => data[k] !== undefined).map((k) => [k, data[k]]));
 
-const list = () => prisma.postre.findMany({ orderBy: { id: "asc" } });
+const list = () => postreRepository.findAll();
 
 const getById = async (id) => {
-  const item = await prisma.postre.findUnique({ where: { id } });
+  const item = await postreRepository.findById(id);
   if (!item) throw new HttpError(404, "Postre no encontrado");
   return item;
 };
@@ -43,7 +43,7 @@ const getById = async (id) => {
 const create = async (data) => {
   const error = validate(data);
   if (error) throw new HttpError(400, error);
-  return prisma.postre.create({ data: pick(data) });
+  return postreRepository.create(pick(data));
 };
 
 // Valida con { partial: true } (400), getById da el 404 y luego actualiza
@@ -51,25 +51,23 @@ const update = async (id, data) => {
   const error = validate(data, { partial: true });
   if (error) throw new HttpError(400, error);
   await getById(id); // lanza 404 si no existe
-  return prisma.postre.update({ where: { id }, data: pick(data) });
+  return postreRepository.update(id, pick(data));
 };
 
-// deleteMany no lanza error si no existe: contamos cuántos borró y, si es 0, lanzamos 404
+// El repositorio devuelve cuántos borró; si es 0, 404
 const remove = async (id) => {
-  const { count } = await prisma.postre.deleteMany({ where: { id } });
+  const count = await postreRepository.deleteById(id);
   if (count === 0) throw new HttpError(404, "Postre no encontrado");
 };
 
 // TRANSACCIÓN: crea todos los registros o ninguno (todo o nada).
-const createMany = (items) =>
-  prisma.$transaction(async (tx) => {
-    const created = [];
-    for (const [i, data] of items.entries()) {
-      const error = validate(data);
-      if (error) throw new HttpError(400, `Ítem ${i + 1}: ${error}`); 
-      created.push(await tx.postre.create({ data: pick(data) }));      
-    }
-    return created; 
-  });
+// Se validan TODOS antes de abrir la transacción (400 con el número del ítem); un nombre repetido → P2002 → 409 y ROLLBACK
+const createMany = async (items) => {
+  for (const [i, data] of items.entries()) {
+    const error = validate(data);
+    if (error) throw new HttpError(400, `Ítem ${i + 1}: ${error}`);
+  }
+  return postreRepository.createManyInTransaction(items.map(pick));
+};
 
 module.exports = { list, getById, create, update, remove, createMany };
