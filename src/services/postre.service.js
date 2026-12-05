@@ -1,5 +1,6 @@
 const HttpError = require("../utils/httpError");
 const postreRepository = require("../repositories/postre.repository");
+const recetaRepository = require("../repositories/receta.repository"); // U2 · hito 6: borrado coherente
 
 // SERVICIO (Lab 2): misma interfaz que en el Lab 1, pero ahora persiste con Prisma.
 // Unidad 2 · hito 5: ya no llama a prisma directamente; usa postreRepository (solo el repositorio habla con la base).
@@ -54,10 +55,13 @@ const update = async (id, data) => {
   return postreRepository.update(id, pick(data));
 };
 
-// El repositorio devuelve cuántos borró; si es 0, 404
+// U2 · hito 6 · Borrado coherente entre bases (no hay transacción entre PostgreSQL y MongoDB):
+// 1) primero PostgreSQL, que es la base que PUEDE RECHAZAR: 404 si no existe, 409 (P2003) si ya se vendió
+// 2) solo si se borró, se borran sus recetas en MongoDB → no quedan recetas huérfanas
 const remove = async (id) => {
   const count = await postreRepository.deleteById(id);
   if (count === 0) throw new HttpError(404, "Postre no encontrado");
+  await recetaRepository.deleteByPostreId(id);
 };
 
 // TRANSACCIÓN: crea todos los registros o ninguno (todo o nada).

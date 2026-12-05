@@ -2,6 +2,7 @@ const { Router } = require("express");
 const postreController = require("../controllers/postre.controller");
 const resenaController = require("../controllers/resena.controller"); // Taller A
 const categoriaController = require("../controllers/categoria.controller"); // Taller B
+const recetaController = require("../controllers/receta.controller"); // Unidad 2 · hito 6
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 
 // Leer el catálogo es público; modificarlo, solo ADMIN
@@ -17,6 +18,7 @@ router.post("/", onlyAdmin, postreController.create);
 router.put("/:id/categorias", onlyAdmin, categoriaController.setForPostre); // Taller B: reemplaza con set
 router.post("/:id/resenas", authenticateToken, resenaController.create); // Taller A
 router.get("/:id/resenas", resenaController.listByPostre); // Taller A (público)
+router.get("/:id/recetas", recetaController.listByPostre); // U2 · hito 6: postre (PostgreSQL) + recetas (MongoDB)
 router.put("/:id", onlyAdmin, postreController.update);
 router.delete("/:id", onlyAdmin, postreController.remove);
 

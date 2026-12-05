@@ -1,0 +1,1603 @@
+{
+  "info": {
+    "name": "G06_LabU2_Parte2",
+    "description": "Laboratorio U2 · Parte 2 · Dulce Hogar. Recurso: recetas (MongoDB). Padre: postres (PostgreSQL). Requisitos: docker compose up -d, npx prisma migrate dev, npx prisma db seed y npm run dev. Crea sus propios datos y los borra: pasa dos veces seguidas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Preparación",
+      "item": [
+        {
+          "name": "01 · Login Ana (USER) → token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login 200 con token\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().token).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@correo.com\",\n  \"password\": \"Ana12345*\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "02 · Mi perfil → guarda userId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 con id\", () => pm.expect(pm.response.json().id).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"userId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "03 · Login ADMIN → tokenAdmin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login 200 con token\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().token).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@dulcehogar.com\",\n  \"password\": \"Admin123*\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "04 · Registrar otro repostero (201 la 1.ª vez, 409 las siguientes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 o 409 (ya existía)\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"otro.repostero@correo.com\",\n  \"password\": \"Otro12345*\",\n  \"name\": \"Otro Repostero\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "05 · Login otro repostero → tokenOtro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login 200 con token\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().token).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenOtro\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"otro.repostero@correo.com\",\n  \"password\": \"Otro12345*\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "06 · Postres de PostgreSQL → padreId, vendidoId y códigos al azar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const postres = pm.response.json();",
+                  "pm.test(\"Hay postres (corran npx prisma db seed)\", () => pm.expect(postres.length).to.be.above(0));",
+                  "const torta = postres.find((p) => p.nombre === \"Torta de chocolate\") || postres[0];",
+                  "const brownie = postres.find((p) => p.nombre === \"Brownie\"); // el seed lo deja con un pedido ENTREGADO",
+                  "pm.collectionVariables.set(\"padreId\", torta.id);",
+                  "pm.collectionVariables.set(\"vendidoId\", brownie ? brownie.id : 0);",
+                  "// 3 códigos distintos REC-100…REC-999 para no chocar con el índice único entre corridas",
+                  "const usados = new Set();",
+                  "const nuevo = () => { let c; do { c = \"REC-\" + (100 + Math.floor(Math.random() * 900)); } while (usados.has(c)); usados.add(c); return c; };",
+                  "[\"codigo\", \"codigo2\", \"codigo3\"].forEach((k) => pm.collectionVariables.set(k, nuevo()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/postres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "postres"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hito 6 · Crear validando PostgreSQL",
+      "item": [
+        {
+          "name": "07 · POST sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postreId\": {{padreId}},\n  \"codigo\": \"{{codigo}}\",\n  \"nombre\": \"Torta de chocolate húmeda\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "08 · POST con postre inexistente en PostgreSQL → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"El mensaje habla del postre\", () => pm.expect(pm.response.json().error).to.match(/postre/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postreId\": 999999,\n  \"codigo\": \"{{codigo}}\",\n  \"nombre\": \"Torta de chocolate húmeda\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ]\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "09 · POST válido → 201 (el autor sale del token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set(\"id\", r._id);",
+                  "pm.test(\"_id de MongoDB\", () => pm.expect(r._id).to.match(/^[a-f0-9]{24}$/));",
+                  "pm.test(\"autorId es el del token aunque el body envió 999\", () => pm.expect(r.autorId).to.eql(Number(pm.collectionVariables.get(\"userId\"))));",
+                  "pm.test(\"virtual y pre(validate) siguen funcionando\", () => {",
+                  "  pm.expect(r.duracion).to.eql(\"1 h 30 min\");",
+                  "  pm.expect(r.alergenos).to.eql([\"gluten\", \"lactosa\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postreId\": {{padreId}},\n  \"codigo\": \"{{codigo}}\",\n  \"nombre\": \"Torta de chocolate húmeda\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ],\n  \"autorId\": 999\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "10 · POST segundo documento → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"id2\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postreId\": {{padreId}},\n  \"codigo\": \"{{codigo2}}\",\n  \"nombre\": \"Galletas de avena crocantes\",\n  \"dificultad\": \"facil\",\n  \"tiempoMin\": 30,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \"gluten\"\n  ]\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11 · POST con código repetido → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postreId\": {{padreId}},\n  \"codigo\": \"{{codigo}}\",\n  \"nombre\": \"Torta de chocolate húmeda\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ]\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hito 4 · CRUD, filtros, orden y paginación",
+      "item": [
+        {
+          "name": "12 · Lista paginada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"forma { data, total, page, limit, pages }\", () => pm.expect(b).to.have.keys(\"data\", \"total\", \"page\", \"limit\", \"pages\"));",
+                  "pm.test(\"respeta limit\", () => pm.expect(b.data.length).to.be.at.most(2));",
+                  "pm.test(\"pages = ceil(total / limit)\", () => pm.expect(b.pages).to.eql(Math.ceil(b.total / b.limit)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}?page=1&limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "13 · Filtro igualdad + rango + orden (y postre unido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json().data;",
+                  "const padreId = Number(pm.collectionVariables.get(\"padreId\"));",
+                  "pm.test(\"trae la receta creada\", () => pm.expect(lista.map((r) => r._id)).to.include(pm.collectionVariables.get(\"id2\")));",
+                  "pm.test(\"todas cumplen el filtro\", () => lista.forEach((r) => {",
+                  "  pm.expect(r.postreId).to.eql(padreId);",
+                  "  pm.expect(r.dificultad).to.eql(\"facil\");",
+                  "  pm.expect(r.tiempoMin).to.be.at.most(60);",
+                  "}));",
+                  "pm.test(\"ordenadas por tiempoMin descendente\", () => {",
+                  "  for (let i = 1; i < lista.length; i++) pm.expect(lista[i - 1].tiempoMin).to.be.at.least(lista[i].tiempoMin);",
+                  "});",
+                  "pm.test(\"cada receta trae su postre de PostgreSQL (IN, sin N+1)\", () => lista.forEach((r) => pm.expect(r.postre.id).to.eql(padreId)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}?postreId={{padreId}}&dificultad=facil&tiempoHasta=60&sort=-tiempoMin&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ],
+              "query": [
+                {
+                  "key": "postreId",
+                  "value": "{{padreId}}"
+                },
+                {
+                  "key": "dificultad",
+                  "value": "facil"
+                },
+                {
+                  "key": "tiempoHasta",
+                  "value": "60"
+                },
+                {
+                  "key": "sort",
+                  "value": "-tiempoMin"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "14 · Búsqueda por texto sin distinguir mayúsculas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json().data;",
+                  "pm.test(\"encuentra «Galletas de avena»\", () => pm.expect(lista.map((r) => r._id)).to.include(pm.collectionVariables.get(\"id2\")));",
+                  "pm.test(\"todas contienen el texto\", () => lista.forEach((r) => pm.expect(r.nombre.toLowerCase()).to.include(\"avena\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}?nombre=AVENA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ],
+              "query": [
+                {
+                  "key": "nombre",
+                  "value": "AVENA"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "15 · Orden no permitido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}?sort=precio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "precio"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "16 · Página inválida → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "17 · limit mayor que 50 → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}?limit=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "500"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "18 · Buscar por id → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"es la receta creada\", () => pm.expect(pm.response.json()._id).to.eql(pm.collectionVariables.get(\"id\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "19 · Id mal formado → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "abc"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "20 · Id inexistente → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/64b000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "64b000000000000000000000"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "21 · PATCH válido → 200 (lista blanca)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"cambió lo editable\", () => {",
+                  "  pm.expect(r.nombre).to.eql(\"Torta de chocolate (versión 2)\");",
+                  "  pm.expect(r.duracion).to.eql(\"1 h 40 min\");",
+                  "});",
+                  "pm.test(\"codigo y autorId (fuera de la lista blanca) no cambiaron\", () => {",
+                  "  pm.expect(r.codigo).to.eql(pm.collectionVariables.get(\"codigo\"));",
+                  "  pm.expect(r.autorId).to.eql(Number(pm.collectionVariables.get(\"userId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Torta de chocolate (versión 2)\",\n  \"tiempoMin\": 100,\n  \"codigo\": \"REC-000\",\n  \"autorId\": 1\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "22 · PATCH inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tiempoMin\": 9999\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "23 · PATCH de otro usuario → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Receta ajena\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOtro}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hito 6 · Consulta unida y borrado",
+      "item": [
+        {
+          "name": "24 · Postre (PostgreSQL) + resumen aggregate + recetas (MongoDB)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "const padreId = Number(pm.collectionVariables.get(\"padreId\"));",
+                  "pm.test(\"trae el postre de PostgreSQL\", () => pm.expect(b.postre.id).to.eql(padreId));",
+                  "pm.test(\"resumen del aggregate\", () => {",
+                  "  pm.expect(b.resumen.totalRecetas).to.be.at.least(2);",
+                  "  pm.expect(b.resumen.porDificultad).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(b.resumen.tiempoPromedio).to.be.a(\"number\");",
+                  "});",
+                  "pm.test(\"documentos del postre, los más recientes primero\", () => {",
+                  "  b.data.forEach((r) => pm.expect(r.postreId).to.eql(padreId));",
+                  "  for (let i = 1; i < b.data.length; i++) pm.expect(new Date(b.data[i - 1].createdAt) >= new Date(b.data[i].createdAt)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}/{{padreId}}/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}",
+                "{{padreId}}",
+                "{{recurso}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "25 · Postre inexistente → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}/999999/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}",
+                "999999",
+                "{{recurso}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "26 · Borrar (autor) → 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "27 · Borrar la segunda (ADMIN) → 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id2}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "28 · Ya no existe → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hito 6 · Borrado coherente entre bases",
+      "item": [
+        {
+          "name": "29 · Crear postre temporal en PostgreSQL (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"postreTempId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Postre temporal {{$timestamp}}\",\n  \"precio\": 1.5,\n  \"stock\": 1\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "30 · Receta del postre temporal → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"recetaTempId\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postreId\": {{postreTempId}},\n  \"codigo\": \"{{codigo3}}\",\n  \"nombre\": \"Receta del postre temporal\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ]\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "31 · Borrar el postre (PostgreSQL primero) → 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}/{{postreTempId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}",
+                "{{postreTempId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "32 · Su receta ya no existe (sin huérfanos) → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404: la receta se borró con su postre\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{recetaTempId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{recetaTempId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "33 · Borrar un postre ya vendido → 409 (FK Restrict)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Brownie tiene un pedido ENTREGADO en el seed. Si no se encontró, se usa un id que no existe (404) para NO borrar nada real.",
+                  "if (!Number(pm.collectionVariables.get(\"vendidoId\"))) pm.collectionVariables.set(\"vendidoId\", 999999);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409: PostgreSQL rechaza y MongoDB no se toca\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}/{{vendidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}",
+                "{{vendidoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "recurso",
+      "value": "recetas"
+    },
+    {
+      "key": "padre",
+      "value": "postres"
+    },
+    {
+      "key": "padreId",
+      "value": "1"
+    },
+    {
+      "key": "vendidoId",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenOtro",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "id2",
+      "value": ""
+    },
+    {
+      "key": "codigo",
+      "value": ""
+    },
+    {
+      "key": "codigo2",
+      "value": ""
+    },
+    {
+      "key": "codigo3",
+      "value": ""
+    },
+    {
+      "key": "postreTempId",
+      "value": ""
+    },
+    {
+      "key": "recetaTempId",
+      "value": ""
+    }
+  ]
+}

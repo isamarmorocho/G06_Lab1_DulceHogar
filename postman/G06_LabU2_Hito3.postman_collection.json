@@ -1,10 +1,84 @@
 {
   "info": {
     "name": "G06_LabU2_Hito3",
-    "description": "Laboratorio U2 · Hito 3 · Dulce Hogar. POST /api/recetas (MongoDB + Mongoose). Antes de repetir la prueba 01 borren la colección recetas en Compass: el código REC-001 es único.",
+    "description": "Laboratorio U2 · Hito 3 · Dulce Hogar. POST /api/recetas (MongoDB + Mongoose). Actualizada en la Parte 2: inicia sesión (crear pide token), usa un postre que existe en PostgreSQL, un código al azar y borra la receta al final, así se puede repetir.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "00 · Login (U2 · Parte 2: crear recetas pide token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ana@correo.com\",\n  \"password\": \"Ana12345*\"\n}"
+        }
+      }
+    },
+    {
+      "name": "00b · Postre real de PostgreSQL y código al azar (U2 · Parte 2: se valida que el postre exista)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const postres = pm.response.json();",
+              "pm.collectionVariables.set(\"padreId\", postres[0].id);",
+              "pm.collectionVariables.set(\"codigo\", \"REC-\" + (100 + Math.floor(Math.random() * 900)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/postres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "postres"
+          ]
+        }
+      }
+    },
     {
       "name": "01 · POST válido → 201",
       "event": [
@@ -18,7 +92,8 @@
               "pm.test(\"Tiene _id de MongoDB\", () => pm.expect(r._id).to.match(/^[a-f0-9]{24}$/));",
               "pm.test(\"El virtual duracion aparece (90 min → 1 h 30 min)\", () => pm.expect(r.duracion).to.eql(\"1 h 30 min\"));",
               "pm.test(\"pre(validate) normalizó los alérgenos (minúsculas y sin repetidos)\", () => pm.expect(r.alergenos).to.eql([\"gluten\", \"lactosa\"]));",
-              "pm.test(\"El código se guardó en mayúsculas\", () => pm.expect(r.codigo).to.match(/^REC-\\d{3}$/));"
+              "pm.test(\"El código se guardó en mayúsculas\", () => pm.expect(r.codigo).to.match(/^REC-\\d{3}$/));",
+              "pm.collectionVariables.set(\"id\", r._id);"
             ]
           }
         }
@@ -33,7 +108,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"postreId\": 1,\n  \"codigo\": \"REC-001\",\n  \"nombre\": \"Torta de chocolate húmeda\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ],\n  \"fotoUrl\": \"https://dulcehogar.example.com/fotos/torta.jpg\"\n}"
+          "raw": "{\n  \"postreId\": {{padreId}},\n  \"codigo\": \"{{codigo}}\",\n  \"nombre\": \"Torta de chocolate húmeda\",\n  \"dificultad\": \"media\",\n  \"tiempoMin\": 90,\n  \"ingredientes\": [\n    {\n      \"nombre\": \"harina de trigo\",\n      \"cantidad\": 300,\n      \"unidad\": \"g\"\n    },\n    {\n      \"nombre\": \"cacao amargo\",\n      \"cantidad\": 80,\n      \"unidad\": \"g\"\n    }\n  ],\n  \"alergenos\": [\n    \" Gluten \",\n    \"LACTOSA\",\n    \"lactosa\"\n  ],\n  \"fotoUrl\": \"https://dulcehogar.example.com/fotos/torta.jpg\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/{{recurso}}",
@@ -43,6 +118,16 @@
           "path": [
             "api",
             "{{recurso}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
           ]
         }
       }
@@ -89,6 +174,16 @@
           "path": [
             "api",
             "{{recurso}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
           ]
         }
       }
@@ -138,6 +233,60 @@
             "api",
             "{{recurso}}"
           ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "04 · Limpieza: borrar la receta creada → 204 (la colección se puede repetir)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/{{recurso}}/{{id}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "{{recurso}}",
+            "{{id}}"
+          ]
         }
       }
     }
@@ -150,6 +299,22 @@
     {
       "key": "recurso",
       "value": "recetas"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "padreId",
+      "value": ""
+    },
+    {
+      "key": "codigo",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
     }
   ]
 }

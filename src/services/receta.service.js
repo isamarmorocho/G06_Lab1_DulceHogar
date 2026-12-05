@@ -1,8 +1,10 @@
 const HttpError = require("../utils/httpError");
 const recetaRepository = require("../repositories/receta.repository");
+const postreRepository = require("../repositories/postre.repository");
 
 // SERVICIO de recetas: aquí están las REGLAS (400, 403, 404, lista blanca, límites de paginación, orden permitido).
-// No importa el modelo: todo acceso a MongoDB pasa por recetaRepository.
+// No importa el modelo ni Prisma: MongoDB por recetaRepository y PostgreSQL por postreRepository.
+// Hito 6: NO hay transacción entre las dos bases → se lee y valida primero y se escribe al final.
 
 const DIFICULTADES = ["facil", "media", "dificil"];
 const CAMPOS_ORDEN = ["createdAt", "nombre", "tiempoMin", "codigo"]; // solo se ordena por estos campos
@@ -93,14 +95,23 @@ const checkAutor = (receta, user) => {
   if (receta.autorId !== user.id && user.role !== "ADMIN") throw new HttpError(403, "Solo el autor de la receta o un ADMIN puede modificarla");
 };
 
+// Une a cada receta su postre de PostgreSQL con UNA consulta (WHERE id IN (…)), no una por receta (N+1)
+const conPostre = async (recetas) => {
+  const ids = [...new Set(recetas.map((r) => r.postreId))];
+  const postres = ids.length ? await postreRepository.findManyByIds(ids) : [];
+  const porId = new Map(postres.map((p) => [p.id, p]));
+  return recetas.map((r) => ({ ...r, postre: porId.get(r.postreId) ?? null })); // null: el postre ya no existe
+};
+
 // GET /api/recetas → { data, total, page, limit, pages }
+// Consultas: 2 en MongoDB (find + countDocuments) + 1 en PostgreSQL (IN) = 3, sean 10 o 50 recetas
 const list = async (query) => {
   const { filter, sort, page, limit } = buildQuery(query);
-  const [data, total] = await Promise.all([
+  const [recetas, total] = await Promise.all([
     recetaRepository.findPage({ filter, sort, skip: (page - 1) * limit, limit }),
     recetaRepository.count(filter), // mismo filtro que la lista
   ]);
-  return { data, total, page, limit, pages: Math.ceil(total / limit) };
+  return { data: await conPostre(recetas), total, page, limit, pages: Math.ceil(total / limit) };
 };
 
 // GET /api/recetas/:id → 400 · 404
@@ -112,9 +123,13 @@ const getById = async (id) => {
 };
 
 // POST /api/recetas → el autor sale del token (user.id), nunca del body
+// Orden: 1) validar el documento (400) · 2) ¿existe el postre en PostgreSQL? (404) · 3) recién entonces escribir en MongoDB
 const create = async (user, body) => {
-  const data = { ...(body ?? {}), autorId: user.id };
-  return recetaRepository.create(data); // ValidationError → 400 · código repetido (11000) → 409
+  const data = { ...(body ?? {}), autorId: user.id }; // si el body trae autorId, se sobrescribe con el del token
+  await recetaRepository.validate(data); // ValidationError → 400 (sin escribir nada)
+  const postre = await postreRepository.findById(data.postreId);
+  if (!postre) throw new HttpError(404, `El postre ${data.postreId} no existe`);
+  return recetaRepository.create(data); // código repetido (11000) → 409
 };
 
 // PATCH /api/recetas/:id → findById + save, solo con los campos de la lista blanca
@@ -137,4 +152,30 @@ const remove = async (user, id) => {
   await recetaRepository.deleteById(id);
 };
 
-module.exports = { list, getById, create, update, remove, buildQuery, CAMPOS_EDITABLES, CAMPOS_ORDEN, LIMIT_MAX };
+// GET /api/postres/:id/recetas → el postre (PostgreSQL) + resumen con aggregate + sus recetas (MongoDB)
+// Consultas: 1 en PostgreSQL + 2 en MongoDB (aggregate y find) = 3, sin importar cuántas recetas tenga
+const listByPostre = async (postreIdParam, query = {}) => {
+  const postreId = Number(postreIdParam);
+  if (!Number.isInteger(postreId) || postreId < 1) throw new HttpError(400, "El id del postre debe ser un entero positivo");
+  const limit = entero(query, "limit", { min: 1, max: LIMIT_MAX }) ?? LIMIT_DEFAULT;
+
+  const postre = await postreRepository.findById(postreId); // primero PostgreSQL: si no existe, ni se consulta MongoDB
+  if (!postre) throw new HttpError(404, "Postre no encontrado");
+
+  const [grupos, data] = await Promise.all([
+    recetaRepository.statsByPostre(postreId),
+    recetaRepository.findByPostre(postreId, limit),
+  ]);
+
+  const totalRecetas = grupos.reduce((s, g) => s + g.total, 0);
+  const sumaTiempos = grupos.reduce((s, g) => s + g.tiempoPromedio * g.total, 0);
+  const redondear = (n) => Math.round(n * 10) / 10;
+  const resumen = {
+    totalRecetas,
+    tiempoPromedio: totalRecetas ? redondear(sumaTiempos / totalRecetas) : null,
+    porDificultad: grupos.map((g) => ({ dificultad: g._id, total: g.total, tiempoPromedio: redondear(g.tiempoPromedio) })),
+  };
+  return { postre, resumen, data };
+};
+
+module.exports = { list, getById, create, update, remove, listByPostre, buildQuery, CAMPOS_EDITABLES, CAMPOS_ORDEN, LIMIT_MAX };

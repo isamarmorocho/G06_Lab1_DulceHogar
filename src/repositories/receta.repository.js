@@ -30,4 +30,35 @@ const save = (doc) => doc.save();
 // Devuelve cuántos borró (0 si no existía)
 const deleteById = async (id) => (await Receta.deleteOne({ _id: id })).deletedCount;
 
-module.exports = { isValidId, validate, create, findPage, count, findById, save, deleteById };
+// ───────── Hito 6 · consultas por postre (usan el índice { postreId: 1, createdAt: -1 }) ─────────
+
+// Recetas de un postre, las más recientes primero
+const findByPostre = async (postreId, limit) => {
+  const docs = await Receta.find({ postreId }).sort({ createdAt: -1 }).limit(limit);
+  return docs.map((d) => d.toJSON());
+};
+
+// Resumen con aggregate: conteo y tiempo promedio por dificultad
+const statsByPostre = (postreId) =>
+  Receta.aggregate([
+    { $match: { postreId } },
+    { $group: { _id: "$dificultad", total: { $sum: 1 }, tiempoPromedio: { $avg: "$tiempoMin" } } },
+    { $sort: { _id: 1 } },
+  ]);
+
+// Borrado en cascada "a mano" cuando se borra el postre en PostgreSQL. Devuelve cuántas borró
+const deleteByPostreId = async (postreId) => (await Receta.deleteMany({ postreId })).deletedCount;
+
+module.exports = {
+  isValidId,
+  validate,
+  create,
+  findPage,
+  count,
+  findById,
+  save,
+  deleteById,
+  findByPostre,
+  statsByPostre,
+  deleteByPostreId,
+};

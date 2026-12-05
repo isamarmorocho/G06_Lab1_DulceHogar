@@ -8,9 +8,9 @@ Flujo de una petición: **ruta → controlador → servicio → repositorio → 
 
 | Capa (2.3.1) | Archivo | Qué hace | Qué NO hace |
 |---|---|---|---|
-| Presentación | `routes/receta.routes.js` + `controllers/receta.controller.js` | La ruta une verbo + URL + `authenticateToken` con la acción. El controlador lee `req.query`, `req.params`, `req.body` y `req.user`, llama al servicio y responde `200`/`201`/`204`. Los errores los pasa a `next(err)` | No valida reglas, no conoce Mongoose ni Prisma, no arma filtros |
-| Negocio | `services/receta.service.js` | Reglas: arma el filtro y el orden desde `?…` (400 si algo es inválido), límites de paginación (`limit ≤ 50`), lista blanca del `PATCH`, 404 si no existe, 403 si no es el autor ni ADMIN, el autor sale del token. | No hace `require` del modelo: usa `recetaRepository`. No conoce `req`/`res` |
-| Persistencia | `repositories/receta.repository.js` (MongoDB) · `repositories/postre.repository.js` (PostgreSQL) | Solo guarda y busca: `find`, `countDocuments`, `findById`, `create`, `save`, `deleteOne` / `prisma.postre.*` | No decide códigos HTTP ni reglas (no sabe qué es un 403) |
+| Presentación | `routes/receta.routes.js` + `controllers/receta.controller.js` (y `GET /postres/:id/recetas` en `routes/postre.routes.js`) | La ruta une verbo + URL + `authenticateToken` con la acción. El controlador lee `req.query`, `req.params`, `req.body` y `req.user`, llama al servicio y responde `200`/`201`/`204`. Los errores los pasa a `next(err)` | No valida reglas, no conoce Mongoose ni Prisma, no arma filtros |
+| Negocio | `services/receta.service.js` | Reglas: arma el filtro y el orden desde `?…` (400 si algo es inválido), límites de paginación (`limit ≤ 50`), lista blanca del `PATCH`, 404 si no existe, 403 si no es el autor ni ADMIN, el autor sale del token. En el hito 6: valida el postre en PostgreSQL y une los datos sin N+1 | No hace `require` del modelo ni de Prisma: usa `recetaRepository` y `postreRepository`. No conoce `req`/`res` |
+| Persistencia | `repositories/receta.repository.js` (MongoDB) · `repositories/postre.repository.js` (PostgreSQL) | Solo guarda y busca: `find`, `countDocuments`, `findById`, `create`, `save`, `deleteOne`, `deleteMany`, `aggregate` / `prisma.postre.*` | No decide códigos HTTP ni reglas (no sabe qué es un 403) |
 | Datos | `models/receta.js` + MongoDB · `prisma/schema.prisma` + PostgreSQL | Forma del documento, validaciones, virtual `duracion`, `pre("validate")` e índice `{ postreId: 1, createdAt: -1 }` | No conoce HTTP ni las reglas de autor |
 
 ## 2. Funciones del repositorio
@@ -20,12 +20,16 @@ Flujo de una petición: **ruta → controlador → servicio → repositorio → 
 | Función | Llamada a Mongoose | La usa el servicio en… |
 |---|---|---|
 | `isValidId(id)` | (formato de `ObjectId`: 24 hex) | `getById`, `update`, `remove` → 400 |
+| `validate(data)` | `new Receta(data).validate()` | `create` (hito 6: valida antes de consultar PostgreSQL) |
 | `create(data)` | `Receta.create` | `create` |
 | `findPage({ filter, sort, skip, limit })` | `Receta.find(filter).sort().skip().limit()` | `list` |
 | `count(filter)` | `Receta.countDocuments` | `list` (`total`) |
 | `findById(id)` | `Receta.findById` | `getById`, `update`, `remove` |
 | `save(doc)` | `doc.save()` | `update` (PATCH) |
 | `deleteById(id)` | `Receta.deleteOne` | `remove` |
+| `findByPostre(postreId, limit)` | `Receta.find({ postreId }).sort({ createdAt: -1 })` | `listByPostre` (hito 6) |
+| `statsByPostre(postreId)` | `Receta.aggregate([$match, $group, $sort])` | `listByPostre` (hito 6) |
+| `deleteByPostreId(postreId)` | `Receta.deleteMany({ postreId })` | `postre.service.remove` (hito 6) |
 
 `repositories/postre.repository.js` (Prisma): `findAll`, `findById`, `findManyByIds` (`where: { id: { in: ids } }`), `create`, `update`, `deleteById`, `createManyInTransaction`. `postre.service.js` también pasó a usarlo.
 
