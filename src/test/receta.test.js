@@ -8,6 +8,7 @@ const jwt = require("jsonwebtoken");
 const app = require("../src/app");
 const Receta = require("../src/models/receta");
 const recetaRepository = require("../src/repositories/receta.repository");
+const postreRepository = require("../src/repositories/postre.repository");
 const recetaService = require("../src/services/receta.service");
 
 const ID = "64b0000000000000000000aa";
@@ -75,6 +76,7 @@ describe("Hito 4 · lista con filtros, orden y paginación", () => {
       filtroCount = filter;
       return 5;
     });
+    mock.method(postreRepository, "findManyByIds", async () => [{ id: 1, nombre: "Torta" }]);
     const r = await http("GET", "/api/recetas?dificultad=media&page=2&limit=2");
     assert.equal(r.status, 200);
     assert.deepEqual(Object.keys(r.body).sort(), ["data", "limit", "page", "pages", "total"]);
@@ -150,5 +152,104 @@ describe("Hito 4 · GET, PATCH y DELETE por id", () => {
     mock.method(recetaRepository, "findById", async () => null);
     assert.equal((await http("DELETE", `/api/recetas/${ID}`)).status, 401);
     assert.equal((await http("DELETE", `/api/recetas/${ID}`, { auth: token(ana) })).status, 404);
+  });
+});
+
+describe("Hito 6 · PostgreSQL y MongoDB juntos", () => {
+  const { PrismaClientKnownRequestError } = require("./stubs");
+
+  test("POST valida en PostgreSQL: postre inexistente → 404 y no escribe en MongoDB", async () => {
+    mock.method(postreRepository, "findById", async () => null);
+    const create = mock.method(recetaRepository, "create", async (d) => d);
+    const r = await http("POST", "/api/recetas", { auth: token(ana), body: recetaValida({ postreId: 999999 }) });
+    assert.equal(r.status, 404);
+    assert.equal(create.mock.callCount(), 0);
+  });
+
+  test("POST: primero 400 (documento inválido) sin consultar PostgreSQL; sin token → 401", async () => {
+    const findById = mock.method(postreRepository, "findById", async () => ({ id: 1 }));
+    const r = await http("POST", "/api/recetas", { auth: token(ana), body: {} });
+    assert.equal(r.status, 400);
+    assert.ok(r.body.errors.some((e) => e.campo === "postreId"));
+    assert.equal(findById.mock.callCount(), 0);
+    assert.equal((await http("POST", "/api/recetas", { body: recetaValida() })).status, 401);
+  });
+
+  test("POST válido → 201 y el autor sale del token aunque el body envíe otro", async () => {
+    mock.method(postreRepository, "findById", async () => ({ id: 1 }));
+    const create = mock.method(recetaRepository, "create", async (d) => new Receta(d));
+    const r = await http("POST", "/api/recetas", { auth: token(ana), body: recetaValida({ autorId: 999 }) });
+    assert.equal(r.status, 201);
+    assert.equal(r.body.autorId, ana.id);
+    assert.equal(create.mock.calls[0].arguments[0].autorId, ana.id);
+    assert.equal(r.body.duracion, "1 h 30 min");
+  });
+
+  test("GET /api/recetas une los postres con UNA consulta IN (sin N+1) aunque haya 50 recetas", async () => {
+    const recetas = Array.from({ length: 50 }, (_, i) => ({ _id: String(i), postreId: (i % 3) + 1 }));
+    mock.method(recetaRepository, "findPage", async () => recetas);
+    mock.method(recetaRepository, "count", async () => 50);
+    const findManyByIds = mock.method(postreRepository, "findManyByIds", async (ids) => ids.filter((id) => id !== 3).map((id) => ({ id, nombre: `P${id}` })));
+    const findById = mock.method(postreRepository, "findById", async () => ({}));
+    const r = await http("GET", "/api/recetas?limit=50");
+    assert.equal(r.status, 200);
+    assert.equal(findManyByIds.mock.callCount(), 1);
+    assert.equal(findById.mock.callCount(), 0);
+    assert.deepEqual(findManyByIds.mock.calls[0].arguments[0].sort(), [1, 2, 3]);
+    assert.equal(r.body.data[0].postre.nombre, "P1");
+    assert.equal(r.body.data[2].postre, null); // postre 3 ya no existe
+  });
+
+  test("GET /api/postres/:id/recetas → postre + resumen del aggregate + recetas", async () => {
+    mock.method(postreRepository, "findById", async (id) => ({ id, nombre: "Brownie" }));
+    mock.method(recetaRepository, "statsByPostre", async () => [
+      { _id: "facil", total: 1, tiempoPromedio: 30 },
+      { _id: "media", total: 3, tiempoPromedio: 70 },
+    ]);
+    mock.method(recetaRepository, "findByPostre", async (postreId, limit) => {
+      assert.equal(postreId, 3);
+      assert.equal(limit, 10);
+      return [{ postreId: 3 }];
+    });
+    const r = await http("GET", "/api/postres/3/recetas");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.postre.nombre, "Brownie");
+    assert.equal(r.body.resumen.totalRecetas, 4);
+    assert.equal(r.body.resumen.tiempoPromedio, 60);
+    assert.equal(r.body.resumen.porDificultad.length, 2);
+    assert.equal(r.body.data.length, 1);
+  });
+
+  test("GET /api/postres/:id/recetas: postre inexistente → 404 sin consultar MongoDB; id inválido → 400", async () => {
+    mock.method(postreRepository, "findById", async () => null);
+    const stats = mock.method(recetaRepository, "statsByPostre", async () => []);
+    assert.equal((await http("GET", "/api/postres/999999/recetas")).status, 404);
+    assert.equal((await http("GET", "/api/postres/abc/recetas")).status, 400);
+    assert.equal(stats.mock.callCount(), 0);
+  });
+
+  test("DELETE /api/postres/:id: primero PostgreSQL y después borra sus recetas en MongoDB", async () => {
+    const orden = [];
+    mock.method(postreRepository, "deleteById", async () => (orden.push("postgres"), 1));
+    mock.method(recetaRepository, "deleteByPostreId", async (id) => (orden.push(`mongo:${id}`), 2));
+    const r = await http("DELETE", "/api/postres/5", { auth: token(admin) });
+    assert.equal(r.status, 204);
+    assert.deepEqual(orden, ["postgres", "mongo:5"]);
+  });
+
+  test("DELETE /api/postres/:id vendido (FK Restrict) → 409 y sus recetas NO se borran", async () => {
+    mock.method(postreRepository, "deleteById", async () => {
+      throw new PrismaClientKnownRequestError("FK", { code: "P2003" });
+    });
+    const delRecetas = mock.method(recetaRepository, "deleteByPostreId", async () => 0);
+    assert.equal((await http("DELETE", "/api/postres/3", { auth: token(admin) })).status, 409);
+    assert.equal(delRecetas.mock.callCount(), 0);
+  });
+
+  test("DELETE /api/postres/:id inexistente → 404 y no toca MongoDB", async () => {
+    mock.method(postreRepository, "deleteById", async () => 0);
+    const delRecetas = mock.method(recetaRepository, "deleteByPostreId", async () => 0);
+    assert.equal((await http("DELETE", "/api/postres/999999", { auth: token(admin) })).status, 404);
+    assert.equal(delRecetas.mock.callCount(), 0);
   });
 });

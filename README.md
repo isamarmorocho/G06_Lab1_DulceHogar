@@ -316,3 +316,23 @@ Adaptación de nombres: `Product` → `Postre`, `Order` → `Pedido`, `OrderStat
 - Herramienta(s) usada(s): Claude (asistente de IA).
 - Para qué la usamos: entender los conceptos de cada tarjeta (único compuesto, N:M implícita, transacciones con actualización condicional), revisar errores y preparar preguntas de práctica para la sustentación.
 - Qué verificamos o corregimos nosotros: cada integrante programó y probó su tarjeta, ejecutó su colección de Postman, revisó la migración y puede explicar su código.
+
+---
+
+## Unidad 2 · Laboratorio Parte 2 (hitos 4 a 6) · API en capas con PostgreSQL y MongoDB
+
+Recurso: **`recetas`** (MongoDB). Padre: **`postres`** (PostgreSQL). Capas: **ruta → controlador → servicio → repositorio → modelo**. Solo los repositorios (`src/repositories/`) hablan con la base.
+
+| Verbo | Ruta | Rol | Éxito | Errores |
+|---|---|---|---|---|
+| GET | /api/recetas?postreId=&dificultad=&tiempoDesde=&tiempoHasta=&nombre=&sinAlergeno=&sort=&page=&limit= | público | 200 `{ data, total, page, limit, pages }` | 400 |
+| GET | /api/recetas/:id | público | 200 | 400, 404 |
+| POST | /api/recetas | token (autor = `req.user.id`) | 201 | 400, 401, 404 (postre no existe en PostgreSQL), 409 |
+| PATCH | /api/recetas/:id | autor o ADMIN | 200 | 400, 401, 403, 404 |
+| DELETE | /api/recetas/:id | autor o ADMIN | 204 | 400, 401, 403, 404 |
+| GET | /api/postres/:id/recetas | público | 200 `{ postre, resumen, data }` | 400, 404 |
+| DELETE | /api/postres/:id | ADMIN | 204 (borra también sus recetas) | 404, 409 (postre ya vendido) |
+
+- Documentación: [docs/u2/hito4.md](docs/u2/hito4.md) · [docs/u2/hito5.md](docs/u2/hito5.md) · [docs/u2/hito6.md](docs/u2/hito6.md)
+- Postman: `postman/G06_LabU2_Parte2.postman_collection.json` (51 aserciones; pasa dos veces seguidas).
+- Pruebas sin bases de datos (repositorios simulados): `npm test`.

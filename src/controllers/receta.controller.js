@@ -21,7 +21,7 @@ const getById = async (req, res, next) => {
   }
 };
 
-// POST /api/recetas (token) → 201 · 400 · 401 · 409
+// POST /api/recetas (token) → 201 · 400 · 401 · 404 (postre no existe en PostgreSQL) · 409
 const create = async (req, res, next) => {
   try {
     res.status(201).json(await recetaService.create(req.user, req.body));
@@ -49,4 +49,13 @@ const remove = async (req, res, next) => {
   }
 };
 
-module.exports = { list, getById, create, update, remove };
+// GET /api/postres/:id/recetas → 200 { postre, resumen, data } · 400 · 404
+const listByPostre = async (req, res, next) => {
+  try {
+    res.json(await recetaService.listByPostre(req.params.id, req.query));
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, getById, create, update, remove, listByPostre };
