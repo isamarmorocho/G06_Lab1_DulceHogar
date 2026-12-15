@@ -22,6 +22,20 @@ const ingredienteSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// TALLER · Tarjeta A: respuesta EMBEBIDA (siempre se lee junto con la receta). Tiene su propio _id para poder borrarla
+const replySchema = new mongoose.Schema({
+  userId: { type: Number, required: true }, // del JWT
+  author: { type: String, required: true }, // nombre copiado de PostgreSQL
+  text: {
+    type: String,
+    required: [true, "El texto es obligatorio"],
+    trim: true,
+    minlength: [3, "El texto debe tener al menos 3 caracteres"],
+    maxlength: [300, "El texto no puede superar los 300 caracteres"],
+  },
+  createdAt: { type: Date, default: Date.now },
+});
+
 const recetaSchema = new mongoose.Schema(
   {
     // Referencia lógica a postres.id de PostgreSQL
@@ -72,6 +86,17 @@ const recetaSchema = new mongoose.Schema(
       validate: { validator: (v) => Array.isArray(v) && v.length > 0, message: "La receta debe tener al menos un ingrediente" },
     },
     alergenos: [String],
+    // TALLER · campo numérico para estadísticas y ranking (tarjetas B y C)
+    calificacion: {
+      type: Number,
+      default: 3, // valor por defecto para recetas sin calificar
+      min: [1, "La calificación mínima es 1"],
+      max: [5, "La calificación máxima es 5"],
+      validate: { validator: (v) => v == null || Number.isInteger(v), message: "La calificación debe ser un entero" },
+    },
+    // TALLER · Tarjeta A
+    replies: { type: [replySchema], default: [] },
+    helpfulBy: { type: [Number], default: [] }, // ids de usuario (users.id de PostgreSQL)
     fotoUrl: {
       type: String,
       trim: true,
@@ -94,6 +119,11 @@ recetaSchema.virtual("duracion").get(function () {
   return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
 });
 
+// TALLER · Tarjeta A: cuántos usuarios la marcaron como útil (no se guarda)
+recetaSchema.virtual("helpfulCount").get(function () {
+  return this.helpfulBy?.length ?? 0;
+});
+
 // MIDDLEWARE DE MONGOOSE (va en el esquema y trabaja con el documento: this). Mongoose 9: sin next
 // Normaliza los alérgenos: minúsculas, sin espacios y sin repetidos
 recetaSchema.pre("validate", function () {
@@ -105,5 +135,8 @@ recetaSchema.pre("validate", function () {
 // La usan GET /api/recetas?postreId=…, GET /api/postres/:id/recetas y el borrado en cascada (deleteMany por postreId).
 // Primero el campo de igualdad (postreId) y después el de orden (createdAt).
 recetaSchema.index({ postreId: 1, createdAt: -1 });
+
+// TALLER · Tarjeta C: «mis recetas», las más recientes primero
+recetaSchema.index({ autorId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Receta", recetaSchema);

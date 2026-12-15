@@ -5,11 +5,11 @@ const { test, describe, beforeEach, afterEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const jwt = require("jsonwebtoken");
 
-const app = require("../src/app");
-const Receta = require("../src/models/receta");
-const recetaRepository = require("../src/repositories/receta.repository");
-const postreRepository = require("../src/repositories/postre.repository");
-const recetaService = require("../src/services/receta.service");
+const app = require("../app");
+const Receta = require("../models/receta");
+const recetaRepository = require("../repositories/receta.repository");
+const postreRepository = require("../repositories/postre.repository");
+const recetaService = require("../services/receta.service");
 
 const ID = "64b0000000000000000000aa";
 const ana = { id: 2, role: "USER" };

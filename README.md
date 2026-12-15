@@ -336,3 +336,56 @@ Recurso: **`recetas`** (MongoDB). Padre: **`postres`** (PostgreSQL). Capas: **ru
 - Documentación: [docs/u2/hito4.md](docs/u2/hito4.md) · [docs/u2/hito5.md](docs/u2/hito5.md) · [docs/u2/hito6.md](docs/u2/hito6.md)
 - Postman: `postman/G06_LabU2_Parte2.postman_collection.json` (51 aserciones; pasa dos veces seguidas).
 - Pruebas sin bases de datos (repositorios simulados): `npm test`.
+
+---
+
+## Taller U2 · Nuevas funcionalidades con MongoDB
+
+Colección: **recetas** (MongoDB). Entidad de PostgreSQL: **postres**. Nombres adaptados: `Review` → `Receta`, `Product` → `Postre`, `rating` → `calificacion` (campo nuevo, 1 a 5, por defecto 3), `tags` → `alergenos`, `channel` → `dificultad`.
+
+Antes de la primera ejecución: `node scripts/u2-taller-defaults.js` (completa las recetas que ya existían).
+
+| Tarjeta | Integrante | Rama | Pull Request |
+|---|---|---|---|
+| A · Respuestas y «útil» | Joselyn Morocho (integradora) | `taller/a-joselyn-u2` | |
+| B · Estadísticas | Matias Rojas | `taller/b-matias-u2` | |
+| C · Ranking que une las dos bases | Jonathan Guayta | `taller/c-jona-u2` | |
+
+## Taller U2 · Tarjeta A · Respuestas y «útil» · Joselyn Morocho
+
+| Método | Ruta | Rol | Body | Respuestas |
+|---|---|---|---|---|
+| POST | /api/recetas/:id/replies | Autenticado | `{ text }` | 201 respuesta con `_id` · 400 text < 3 o > 300, o id mal formado · 401 · 404 receta |
+| DELETE | /api/recetas/:id/replies/:replyId | Quien respondió o ADMIN | — | 204 · 400 id mal formado · 401 · 403 · 404 receta o respuesta |
+| PUT | /api/recetas/:id/helpful | Autenticado | — | 200 `{ recetaId, helpfulCount, markedByMe }` · 400 · 401 · 403 receta propia · 404 |
+| DELETE | /api/recetas/:id/helpful | Autenticado | — | 200 `{ recetaId, helpfulCount, markedByMe }` · 400 · 401 · 404 |
+
+**Modelo:** `replies` es un subdocumento embebido porque siempre se lee junto con la receta. Se guarda `author` copiado de PostgreSQL para no consultar otra base al leer. `$push`, `$pull` y `$addToSet` son escrituras atómicas; `$addToSet` hace idempotente el «útil».
+
+## Taller U2 · Tarjeta B · Estadísticas · Matias Rojas
+
+| Método | Ruta | Rol | Body / query | Respuestas |
+|---|---|---|---|---|
+| GET | /api/postres/:id/recetas/summary | Público | `from`, `to` (AAAA-MM-DD) | 200 `{ postre, total, average, lastRecetaAt, distribution, byDificultad, topAlergenos }` · 400 fecha inválida, from > to o id inválido · 404 postre |
+| GET | /api/recetas/stats/monthly | Público | `year`, `postreId` | 200 `{ year, months: [{ month, total, average }] }` · 400 year fuera de 2000–2100 o postreId inválido |
+
+**Modelo:** no crea colecciones. `aggregate` con `$match` (usa el índice `{ postreId: 1, createdAt: -1 }`), `$facet`, `$unwind` y `$group`: se calcula dentro de MongoDB, en un solo viaje. Los meses se agrupan en UTC.
+
+## Taller U2 · Tarjeta C · Ranking que une las dos bases · Jonathan Guayta
+
+| Método | Ruta | Rol | Body / query | Respuestas |
+|---|---|---|---|---|
+| GET | /api/postres/ranking | Público | `minRecetas` (1), `limit` (5, máx. 50), `categoria` | 200 `{ minRecetas, categoria, data: [{ position, postre, average, total }] }` · 400 |
+| GET | /api/usuarios/me/recetas | Autenticado | `page` (1), `limit` (10, máx. 50) | 200 `{ data, total, page, limit, pages }` · 400 · 401 |
+
+**Modelo:** índice nuevo `{ autorId: 1, createdAt: -1 }`. El ranking hace dos consultas en total (un `aggregate` y un `findMany` con `in`), sin N+1; el límite se aplica después de filtrar. `categoria` es el campo `categoria` del postre.
+
+## Pruebas (Taller U2)
+
+`postman/G06_TallerU2.postman_collection.json`: laboratorio + «Taller · Preparación» + carpetas A, B y C.
+
+## Declaración de uso de IA (Taller U2)
+
+- Herramienta: Claude (asistente de IA).
+- Para qué se usó: generó el código de las tres tarjetas, las pruebas de Postman y este contrato.
+- Qué verificamos o corregimos nosotros: _(completar por cada integrante)_

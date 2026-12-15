@@ -8,7 +8,7 @@ const postreRepository = require("../repositories/postre.repository");
 
 const DIFICULTADES = ["facil", "media", "dificil"];
 const CAMPOS_ORDEN = ["createdAt", "nombre", "tiempoMin", "codigo"]; // solo se ordena por estos campos
-const CAMPOS_EDITABLES = ["nombre", "dificultad", "tiempoMin", "ingredientes", "alergenos", "fotoUrl"]; // lista blanca del PATCH
+const CAMPOS_EDITABLES = ["nombre", "dificultad", "tiempoMin", "ingredientes", "alergenos", "fotoUrl", "calificacion"]; // lista blanca del PATCH
 const LIMIT_DEFAULT = 10;
 const LIMIT_MAX = 50;
 
@@ -126,6 +126,8 @@ const getById = async (id) => {
 // Orden: 1) validar el documento (400) · 2) ¿existe el postre en PostgreSQL? (404) · 3) recién entonces escribir en MongoDB
 const create = async (user, body) => {
   const data = { ...(body ?? {}), autorId: user.id }; // si el body trae autorId, se sobrescribe con el del token
+  delete data.replies; // TALLER: respuestas y «útil» solo se cambian por sus endpoints
+  delete data.helpfulBy;
   await recetaRepository.validate(data); // ValidationError → 400 (sin escribir nada)
   const postre = await postreRepository.findById(data.postreId);
   if (!postre) throw new HttpError(404, `El postre ${data.postreId} no existe`);

@@ -24,7 +24,7 @@ fake(require.resolve("@prisma/client"), {
   PrismaClient: class {},
   Prisma: { PrismaClientKnownRequestError, PrismaClientValidationError },
 });
-fake(path.join(__dirname, "../src/db/prisma.js"), {}); // nadie debe usarlo: los repositorios están simulados
+fake(path.join(__dirname, "../db/prisma.js"), {}); // nadie debe usarlo: los repositorios están simulados
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || "secreto-de-pruebas";
 process.env.NODE_ENV = "test";
