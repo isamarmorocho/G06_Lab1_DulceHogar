@@ -345,11 +345,13 @@ Colección: **recetas** (MongoDB). Entidad de PostgreSQL: **postres**. Nombres a
 
 Antes de la primera ejecución: `node scripts/u2-taller-defaults.js` (completa las recetas que ya existían).
 
-| Tarjeta | Integrante | Rama | Pull Request |
-|---|---|---|---|
-| A · Respuestas y «útil» | Joselyn Morocho (integradora) | `taller/a-joselyn-u2` | |
-| B · Estadísticas | Matias Rojas | `taller/b-matias-u2` | |
-| C · Ranking que une las dos bases | Jonathan Guayta | `taller/c-jona-u2` | |
+## Aporte de cada integrante (Taller U2)
+
+| Integrante | Qué hizo (archivos / pasos) |
+|---|---|
+| Joselyn Morocho | Fase 1 (modelo `receta.js`, `receta.service.js`, script de valores por defecto, contrato). Tarjeta A: `interaction.*`, `user.repository.js`. Integración de los Pull Request. |
+| Matias Rojas | Tarjeta B: `stats.repository.js`, `stats.service.js`, `stats.controller.js` y sus rutas. |
+| Jonathan Guayta | Tarjeta C: `ranking.*`, `usuario.routes.js` y `findForRanking` en `postre.repository.js`. |
 
 ## Taller U2 · Tarjeta A · Respuestas y «útil» · Joselyn Morocho
 
@@ -387,5 +389,8 @@ Antes de la primera ejecución: `node scripts/u2-taller-defaults.js` (completa l
 ## Declaración de uso de IA (Taller U2)
 
 - Herramienta: Claude (asistente de IA).
-- Para qué se usó: generó el código de las tres tarjetas, las pruebas de Postman y este contrato.
-- Qué verificamos o corregimos nosotros: _(completar por cada integrante)_
+- Para qué se usó: generó el código de las tres tarjetas, las pruebas de Postman y el contrato de endpoints; también se usó para resolver conflictos de rutas al integrar los Pull Request.
+- Qué verificamos o corregimos nosotros:
+  - Joselyn: ejecutó la colección de la tarjeta A y la colección completa sobre `main`, resolvió la integración de rutas y puede explicar el embebido, `$push` / `$addToSet` y los códigos 403 y 404.
+  - Matias: ejecutó la colección de la tarjeta B y revisó el pipeline con `$facet` y `$unwind`.
+  - Jonathan: ejecutó la colección de la tarjeta C y revisó que el ranking haga solo dos consultas.
