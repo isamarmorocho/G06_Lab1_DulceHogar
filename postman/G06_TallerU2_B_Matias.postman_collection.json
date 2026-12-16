@@ -1,0 +1,502 @@
+{
+ "info": {
+  "name": "G06_TallerU2_B_Matias",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:3000"
+  }
+ ],
+ "item": [
+  {
+   "name": "Taller · Preparación",
+   "item": [
+    {
+     "name": "Login Ana",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"ana@correo.com\", \"password\": \"Ana12345*\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set(\"token\", pm.response.json().token);",
+         "pm.test(\"hay token\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a(\"string\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login ADMIN",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"admin@dulcehogar.com\", \"password\": \"Admin123*\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().token);",
+         "pm.test(\"hay token\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a(\"string\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar otro usuario (201 o 409)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/register",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"taller@correo.com\", \"password\": \"Taller123*\", \"name\": \"Usuario Taller\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"201 o 409\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login otro → tokenOtro",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"taller@correo.com\", \"password\": \"Taller123*\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set(\"tokenOtro\", pm.response.json().token);",
+         "pm.test(\"hay token\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a(\"string\"); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Taller · B · Matias",
+   "item": [
+    {
+     "name": "Preparar: crear postre propio",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenAdmin}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/postres",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"nombre\":\"Taller b {{bSello}}\",\"precio\":5,\"stock\":3,\"categoria\":\"{{bCat}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"bPostre\", pm.response.json().id);",
+         "pm.test(\"tiene id\", () => { const b = pm.response.json(); pm.expect(b.id).to.be.a(\"number\"); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const s = Date.now().toString().slice(-8);",
+         "pm.collectionVariables.set(\"bSello\", s);",
+         "pm.collectionVariables.set(\"bCat\", \"b-\" + s);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Preparar: receta 1 (calificación 5)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"postreId\":{{bPostre}},\"codigo\":\"{{bCod1}}\",\"nombre\":\"Receta taller B1\",\"dificultad\":\"facil\",\"tiempoMin\":30,\"calificacion\":5,\"alergenos\":[\"gluten\"],\"ingredientes\":[{\"nombre\":\"harina\",\"cantidad\":200,\"unidad\":\"g\"}]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"bReceta1\", pm.response.json()._id);",
+         "pm.test(\"calificación guardada\", () => { const b = pm.response.json(); pm.expect(b.calificacion).to.eql(5); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"bBase\", 700 + Math.floor(Math.random() * 90));",
+         "pm.collectionVariables.set(\"bCod1\", \"REC-\" + (Number(pm.collectionVariables.get(\"bBase\")) + 1));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Preparar: receta 2 (calificación 4)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"postreId\":{{bPostre}},\"codigo\":\"{{bCod2}}\",\"nombre\":\"Receta taller B2\",\"dificultad\":\"media\",\"tiempoMin\":30,\"calificacion\":4,\"alergenos\":[\"gluten\", \"huevo\"],\"ingredientes\":[{\"nombre\":\"harina\",\"cantidad\":200,\"unidad\":\"g\"}]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"bReceta2\", pm.response.json()._id);",
+         "pm.test(\"calificación guardada\", () => { const b = pm.response.json(); pm.expect(b.calificacion).to.eql(4); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"bCod2\", \"REC-\" + (Number(pm.collectionVariables.get(\"bBase\")) + 2));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Preparar: receta 3 (calificación 4)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"postreId\":{{bPostre}},\"codigo\":\"{{bCod3}}\",\"nombre\":\"Receta taller B3\",\"dificultad\":\"media\",\"tiempoMin\":30,\"calificacion\":4,\"alergenos\":[\"huevo\", \"gluten\", \"lactosa\"],\"ingredientes\":[{\"nombre\":\"harina\",\"cantidad\":200,\"unidad\":\"g\"}]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"bReceta3\", pm.response.json()._id);",
+         "pm.test(\"calificación guardada\", () => { const b = pm.response.json(); pm.expect(b.calificacion).to.eql(4); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"bCod3\", \"REC-\" + (Number(pm.collectionVariables.get(\"bBase\")) + 3));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET resumen → 200",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/postres/{{bPostre}}/recetas/summary"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"total y promedio\", () => { const b = pm.response.json(); pm.expect(b.total).to.eql(3); pm.expect(b.average).to.eql(4.3); pm.expect(b.lastRecetaAt).to.be.a(\"string\"); });",
+         "pm.test(\"las 5 estrellas\", () => { const b = pm.response.json(); pm.expect(b.distribution).to.eql({\"1\":0,\"2\":0,\"3\":0,\"4\":2,\"5\":1}); });",
+         "pm.test(\"dificultad y alérgenos\", () => { const b = pm.response.json(); pm.expect(b.byDificultad).to.have.length(2); pm.expect(b.topAlergenos[0]).to.eql({alergeno:\"gluten\",count:3}); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET resumen en rango sin datos → 200",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/postres/{{bPostre}}/recetas/summary?from=2000-01-01&to=2000-12-31"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"vacío\", () => { const b = pm.response.json(); pm.expect(b.total).to.eql(0); pm.expect(b.average).to.be.null; });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET fecha inválida → 400",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/postres/{{bPostre}}/recetas/summary?from=2026-02-30"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"400\", () => pm.response.to.have.status(400));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET from > to → 400",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/postres/{{bPostre}}/recetas/summary?from=2026-12-31&to=2026-01-01"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"400\", () => pm.response.to.have.status(400));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET postre inexistente → 404",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/postres/999999/recetas/summary"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET mensual → 200",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/recetas/stats/monthly?postreId={{bPostre}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"año actual y mes\", () => { const b = pm.response.json(); pm.expect(b.year).to.eql(new Date().getUTCFullYear()); pm.expect(b.months).to.have.length(1); pm.expect(b.months[0].total).to.eql(3); pm.expect(b.months[0].average).to.eql(4.3); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET mensual year fuera de rango → 400",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/recetas/stats/monthly?year=1999"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"400\", () => pm.response.to.have.status(400));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET mensual postreId inválido → 400",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{baseUrl}}/api/recetas/stats/monthly?postreId=abc"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"400\", () => pm.response.to.have.status(400));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Limpieza: borrar el postre (y sus recetas)",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenAdmin}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/postres/{{bPostre}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"204\", () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
