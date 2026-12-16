@@ -4,11 +4,13 @@ const resenaController = require("../controllers/resena.controller"); // Taller 
 const categoriaController = require("../controllers/categoria.controller"); // Taller B
 const recetaController = require("../controllers/receta.controller"); // Unidad 2 · hito 6
 const { authenticateToken, requireRole } = require("../middlewares/auth");
+const statsController = require("../controllers/stats.controller");
 
 // Leer el catálogo es público; modificarlo, solo ADMIN
 const router = Router();
 const onlyAdmin = [authenticateToken, requireRole("ADMIN")];
 
+router.get("/:id/recetas/summary", statsController.summary);
 router.get("/", postreController.list);
 // OJO: las rutas fijas (/search, /lote) van ANTES de "/:id"; si no, Express interpretaría "search" o "lote" como un id
 router.get("/search", categoriaController.search); // Taller B
