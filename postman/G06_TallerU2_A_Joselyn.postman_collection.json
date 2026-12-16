@@ -1,0 +1,627 @@
+{
+ "info": {
+  "name": "G06_TallerU2_A_Joselyn",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:3000"
+  }
+ ],
+ "item": [
+  {
+   "name": "Taller · Preparación",
+   "item": [
+    {
+     "name": "Login Ana",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"ana@correo.com\", \"password\": \"Ana12345*\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set(\"token\", pm.response.json().token);",
+         "pm.test(\"hay token\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a(\"string\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login ADMIN",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"admin@dulcehogar.com\", \"password\": \"Admin123*\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().token);",
+         "pm.test(\"hay token\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a(\"string\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Registrar otro usuario (201 o 409)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/register",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"taller@correo.com\", \"password\": \"Taller123*\", \"name\": \"Usuario Taller\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"201 o 409\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Login otro → tokenOtro",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/auth/login",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"email\": \"taller@correo.com\", \"password\": \"Taller123*\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set(\"tokenOtro\", pm.response.json().token);",
+         "pm.test(\"hay token\", () => { const b = pm.response.json(); pm.expect(b.token).to.be.a(\"string\"); });"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Taller · A · Joselyn",
+   "item": [
+    {
+     "name": "Preparar: crear postre propio",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenAdmin}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/postres",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"nombre\":\"Taller a {{aSello}}\",\"precio\":5,\"stock\":3,\"categoria\":\"{{aCat}}\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"aPostre\", pm.response.json().id);",
+         "pm.test(\"tiene id\", () => { const b = pm.response.json(); pm.expect(b.id).to.be.a(\"number\"); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const s = Date.now().toString().slice(-8);",
+         "pm.collectionVariables.set(\"aSello\", s);",
+         "pm.collectionVariables.set(\"aCat\", \"a-\" + s);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Preparar: receta 1 (calificación 4)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"postreId\":{{aPostre}},\"codigo\":\"{{aCod1}}\",\"nombre\":\"Receta taller A1\",\"dificultad\":\"facil\",\"tiempoMin\":30,\"calificacion\":4,\"alergenos\":[\"gluten\"],\"ingredientes\":[{\"nombre\":\"harina\",\"cantidad\":200,\"unidad\":\"g\"}]}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"aReceta1\", pm.response.json()._id);",
+         "pm.test(\"calificación guardada\", () => { const b = pm.response.json(); pm.expect(b.calificacion).to.eql(4); });"
+        ]
+       }
+      },
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"aBase\", 600 + Math.floor(Math.random() * 90));",
+         "pm.collectionVariables.set(\"aCod1\", \"REC-\" + (Number(pm.collectionVariables.get(\"aBase\")) + 1));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST respuesta → 201",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/replies",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"text\": \"Quedó riquísima\", \"author\": \"Falso\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"201\", () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set(\"aReply\", pm.response.json()._id);",
+         "pm.test(\"autor de PostgreSQL y texto\", () => { const b = pm.response.json(); pm.expect(b.author).to.eql(\"Usuario Taller\"); pm.expect(b.text).to.eql(\"Quedó riquísima\"); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST texto corto → 400",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/replies",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"text\": \"a\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"400\", () => pm.response.to.have.status(400));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST sin token → 401",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/replies",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"text\": \"hola a todos\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST receta inexistente → 404",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/64b000000000000000000000/replies",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"text\": \"hola a todos\"}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "DELETE respuesta ajena → 403",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/replies/{{aReply}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "DELETE respuesta inexistente → 404",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/replies/64b000000000000000000000"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT útil → 200",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"cuenta 1\", () => { const b = pm.response.json(); pm.expect(b.helpfulCount).to.eql(1); pm.expect(b.markedByMe).to.be.true; });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT útil repetido → 200 sin duplicar",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"sigue en 1\", () => { const b = pm.response.json(); pm.expect(b.helpfulCount).to.eql(1); });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT en receta propia → 403",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{token}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"403\", () => pm.response.to.have.status(403));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT receta inexistente → 404",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/64b000000000000000000000/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT sin token → 401",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"401\", () => pm.response.to.have.status(401));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "DELETE útil → 200",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"200\", () => pm.response.to.have.status(200));",
+         "pm.test(\"cuenta 0\", () => { const b = pm.response.json(); pm.expect(b.helpfulCount).to.eql(0); pm.expect(b.markedByMe).to.be.false; });"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "DELETE útil receta inexistente → 404",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/64b000000000000000000000/helpful"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"404\", () => pm.response.to.have.status(404));",
+         "pm.test(\"devuelve el error\", () => pm.expect(pm.response.json().error).to.be.a(\"string\"));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "DELETE mi respuesta → 204",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenOtro}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/recetas/{{aReceta1}}/replies/{{aReply}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"204\", () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Limpieza: borrar el postre (y sus recetas)",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer {{tokenAdmin}}"
+       }
+      ],
+      "url": "{{baseUrl}}/api/postres/{{aPostre}}"
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"204\", () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
