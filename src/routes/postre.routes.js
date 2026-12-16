@@ -8,11 +8,15 @@ const { authenticateToken, requireRole } = require("../middlewares/auth");
 // Leer el catálogo es público; modificarlo, solo ADMIN
 const router = Router();
 const onlyAdmin = [authenticateToken, requireRole("ADMIN")];
+const statsController = require("../controllers/stats.controller");
+const rankingController = require("../controllers/ranking.controller");
 
 router.get("/", postreController.list);
 // OJO: las rutas fijas (/search, /lote) van ANTES de "/:id"; si no, Express interpretaría "search" o "lote" como un id
 router.get("/search", categoriaController.search); // Taller B
 router.post("/lote", onlyAdmin, postreController.createMany);
+router.get("/ranking", rankingController.ranking);
+router.get("/:id/recetas/summary", statsController.summary);
 router.get("/:id", postreController.getById);
 router.post("/", onlyAdmin, postreController.create);
 router.put("/:id/categorias", onlyAdmin, categoriaController.setForPostre); // Taller B: reemplaza con set

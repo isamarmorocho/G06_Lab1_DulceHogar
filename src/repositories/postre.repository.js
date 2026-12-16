@@ -14,6 +14,13 @@ const findManyByIds = (ids) =>
     select: { id: true, nombre: true, precio: true, stock: true },
   });
 
+// TALLER U2 · C: TODOS los postres del ranking en UNA consulta (con filtro opcional de categoría)
+const findForRanking = (ids, categoria) =>
+  prisma.postre.findMany({
+    where: { id: { in: ids }, ...(categoria ? { categoria } : {}) },
+    select: { id: true, nombre: true, precio: true, categoria: true },
+  });
+
 const create = (data) => prisma.postre.create({ data });
 
 const update = (id, data) => prisma.postre.update({ where: { id }, data });
@@ -30,4 +37,4 @@ const createManyInTransaction = (items) =>
     return created;
   });
 
-module.exports = { findAll, findById, findManyByIds, create, update, deleteById, createManyInTransaction };
+module.exports = { findAll, findById, findManyByIds, findForRanking, create, update, deleteById, createManyInTransaction };
